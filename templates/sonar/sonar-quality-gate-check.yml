@@ -1,0 +1,20 @@
+# Template de verificação de Quality Gate do SonarQube — útil quando o scan
+# em si roda em outro job/estágio e este apenas consulta o resultado via API,
+# permitindo bloquear o pipeline sem reexecutar a análise.
+
+.sonar-quality-gate-check:
+  stage: sonar
+  image: curlimages/curl:latest
+  script:
+    - |
+      STATUS=$(curl -s -u "$SONAR_TOKEN": \
+        "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$CI_PROJECT_NAME" \
+        | grep -o '"status":"[A-Z]*"' | head -1 | cut -d'"' -f4)
+      echo "Quality Gate status: $STATUS"
+      if [ "$STATUS" != "OK" ]; then
+        echo "Quality Gate reprovado. Bloqueando pipeline."
+        exit 1
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'

@@ -1,0 +1,19 @@
+# Template genérico de build — adaptar conforme stack do projeto (Maven, Node, Composer, etc.)
+# Consumido via include pelo projeto que executa a pipeline.
+
+.build-generic:
+  stage: build
+  image: node:20-alpine
+  script:
+    - echo "Instalando dependências..."
+    - npm ci || pnpm install --frozen-lockfile
+    - echo "Executando build..."
+    - npm run build || pnpm build
+  artifacts:
+    paths:
+      - dist/
+      - build/
+    expire_in: 1 day
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'

@@ -1,0 +1,42 @@
+# Template de integração com DefectDojo — centraliza achados de múltiplas
+# ferramentas (SAST, SCA, DAST, Container Scan) em uma única plataforma de
+# gestão de vulnerabilidades, via chamada direta à API REST (curl).
+#
+# Requer variáveis de CI/CD: DOJO_HOST (Visible), DOJO_API (Masked + Protected).
+# Requer que os relatórios das etapas anteriores estejam disponíveis como
+# artifacts (ex: dependency-check-report/dependency-check-report.json).
+
+.dojo-import-sca:
+  stage: dojo
+  image: curlimages/curl:latest
+  needs:
+    - job: sca
+  script:
+    - |
+      curl -s -X POST "$DOJO_HOST/api/v2/import-scan/" \
+        -H "Authorization: Token $DOJO_API" \
+        -F "scan_type=Dependency Check Scan" \
+        -F "file=@dependency-check-report/dependency-check-report.json" \
+        -F "engagement=$DOJO_ENGAGEMENT_ID" \
+        -F "active=true" \
+        -F "verified=false" \
+        -F "close_old_findings=true"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+.dojo-import-dast:
+  stage: dojo
+  image: curlimages/curl:latest
+  needs:
+    - job: dast-baseline
+  script:
+    - |
+      curl -s -X POST "$DOJO_HOST/api/v2/import-scan/" \
+        -H "Authorization: Token $DOJO_API" \
+        -F "scan_type=ZAP Scan" \
+        -F "file=@zap-report.html" \
+        -F "engagement=$DOJO_ENGAGEMENT_ID" \
+        -F "active=true" \
+        -F "verified=false"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

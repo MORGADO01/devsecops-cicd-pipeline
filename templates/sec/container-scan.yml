@@ -1,0 +1,16 @@
+# Template de Container Scan — verificação de vulnerabilidades na imagem
+# Docker gerada, antes da publicação definitiva no registry.
+
+.container-scan:
+  stage: sec
+  image: aquasec/trivy:latest
+  script:
+    - trivy image
+        --exit-code 1
+        --severity HIGH,CRITICAL
+        --format table
+        "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  needs:
+    - job: docker-build-push

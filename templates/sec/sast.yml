@@ -1,0 +1,17 @@
+# Template de SAST — análise estática de código-fonte via SonarQube.
+# Requer variáveis de CI/CD: SONAR_HOST_URL (Visible), SONAR_TOKEN (Masked + Protected).
+
+.sast:
+  stage: sec
+  image: sonarsource/sonar-scanner-cli:latest
+  script:
+    - sonar-scanner
+        -Dsonar.projectKey="$CI_PROJECT_NAME"
+        -Dsonar.sources=.
+        -Dsonar.host.url="$SONAR_HOST_URL"
+        -Dsonar.login="$SONAR_TOKEN"
+        -Dsonar.qualitygate.wait=true
+  allow_failure: false
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
